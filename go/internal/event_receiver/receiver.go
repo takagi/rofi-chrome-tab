@@ -8,9 +8,12 @@ import (
 	"rofi-chrome-tab/internal/protocol"
 )
 
+// Start reads events from r until it fails or reaches EOF, then closes evCh:
+// Chrome closes stdin when it disconnects, and the app exits on that.
 func Start(r io.Reader, evCh chan<- protocol.Event) {
 	// Receive events from stdin
 	go func() {
+		defer close(evCh)
 		const maxMessageSize = 10 * 1024 * 1024 // 10MB limit
 		for {
 			// Read 4-byte length header

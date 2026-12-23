@@ -30,11 +30,20 @@ func Run() error {
 	var tabs []protocol.Tab
 
 	event_receiver.Start(os.Stdin, evCh)
-	_ = command_receiver.Start(pid, debug.IsDebugMode(), cmdCh)
+	socketPath := command_receiver.Start(pid, debug.IsDebugMode(), cmdCh)
 
 	for {
 		select {
-		case ev := <-evCh:
+		case ev, ok := <-evCh:
+			if !ok {
+				// Chrome closed stdin: exit, and leave no stale socket behind
+				// for the rofi script to find
+				log.Println("stdin closed, exiting")
+				if err := os.Remove(socketPath); err != nil && !os.IsNotExist(err) {
+					log.Println("Error removing socket:", err)
+				}
+				return nil
+			}
 			if err := handleEvent(&tabs, ev); err != nil {
 				log.Println("Error handling event:", err)
 			}
