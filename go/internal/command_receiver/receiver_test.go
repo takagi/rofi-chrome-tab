@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -215,5 +216,20 @@ func TestStartCommandReceiverInvalidCommand(t *testing.T) {
 		cmdWithConn.Conn.Close()
 	case <-time.After(500 * time.Millisecond):
 		// This is expected - no command should be sent
+	}
+}
+
+func TestSocketPath(t *testing.T) {
+	t.Setenv("XDG_RUNTIME_DIR", "/run/user/1000")
+	if got, want := SocketPath(42, false), "/run/user/1000/rofi-chrome-tab.42.sock"; got != want {
+		t.Errorf("SocketPath() = %q, want %q", got, want)
+	}
+	if got, want := SocketPath(42, true), "/run/user/1000/rofi-chrome-tab.sock"; got != want {
+		t.Errorf("SocketPath(debug) = %q, want %q", got, want)
+	}
+
+	t.Setenv("XDG_RUNTIME_DIR", "")
+	if got, want := SocketPath(42, false), filepath.Join(os.TempDir(), "rofi-chrome-tab.42.sock"); got != want {
+		t.Errorf("SocketPath() without XDG_RUNTIME_DIR = %q, want %q", got, want)
 	}
 }

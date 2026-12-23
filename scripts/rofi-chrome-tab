@@ -1,8 +1,11 @@
 #!/bin/bash
 
+# The host's sockets, as in command_receiver.SocketPath
+sock_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+
 if [[ $# -eq 0 ]]; then
     # Use find instead of ls to safely handle glob patterns
-    find /tmp -name "native-app*.sock" 2>/dev/null | while read -r sock; do
+    find "${sock_dir}" -maxdepth 1 -name "rofi-chrome-tab*.sock" 2>/dev/null | while read -r sock; do
         echo list | nc -U "${sock}"
     done
 else
@@ -16,7 +19,7 @@ else
     tab_id=$(echo "$1" | cut -d , -f 2)
     
     # Send select command
-    echo "select ${tab_id}" | nc -U "/tmp/native-app.${pid}.sock"
+    echo "select ${tab_id}" | nc -U "${sock_dir}/rofi-chrome-tab.${pid}.sock"
     i3-msg '[urgent=latest] focus' > /dev/null
 fi
  

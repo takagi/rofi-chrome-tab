@@ -6,6 +6,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"rofi-chrome-tab/internal/protocol"
@@ -16,12 +17,22 @@ type CommandWithConn struct {
 	Conn net.Conn
 }
 
-func Start(pid int, debugMode bool, cmdCh chan<- CommandWithConn) string {
-	// Determine socket path based on process ID and debug mode
-	socketPath := "/tmp/native-app.sock"
-	if !debugMode {
-		socketPath = fmt.Sprintf("/tmp/native-app.%d.sock", pid)
+// SocketPath is where the host listens: in $XDG_RUNTIME_DIR, which only
+// the user can access, falling back to the temp dir. One socket per
+// Chrome process, named by the host's pid, except in debug mode.
+func SocketPath(pid int, debugMode bool) string {
+	dir := os.Getenv("XDG_RUNTIME_DIR")
+	if dir == "" {
+		dir = os.TempDir()
 	}
+	if debugMode {
+		return filepath.Join(dir, "rofi-chrome-tab.sock")
+	}
+	return filepath.Join(dir, fmt.Sprintf("rofi-chrome-tab.%d.sock", pid))
+}
+
+func Start(pid int, debugMode bool, cmdCh chan<- CommandWithConn) string {
+	socketPath := SocketPath(pid, debugMode)
 
 	// Remove existing socket file
 	if err := os.RemoveAll(socketPath); err != nil {
