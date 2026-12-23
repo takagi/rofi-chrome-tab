@@ -65,3 +65,17 @@ func TestListTabsEmptyTabs(t *testing.T) {
 		t.Errorf("listTabs() with empty tabs output = %q, want empty string", got)
 	}
 }
+
+func TestListTabs_LineBreakInTitle(t *testing.T) {
+	tabs := []protocol.Tab{
+		{ID: 1, Title: "first\nsecond\r\nthird\rfourth", Host: "example.com"},
+	}
+	var buf bytes.Buffer
+	if err := listTabs(&buf, tabs, 7); err != nil {
+		t.Fatalf("listTabs() error = %v", err)
+	}
+	want := "7,1,example.com,first second third fourth\n"
+	if got := buf.String(); got != want {
+		t.Errorf("listTabs() = %q, want %q", got, want)
+	}
+}
