@@ -63,19 +63,6 @@ const port = chrome.runtime.connectNative("rofi_chrome_tab");
 port.onMessage.addListener((msg) => {
     log('onMessage: ' + JSON.stringify(msg));
 
-    if (msg.command === 'list') {
-        chrome.tabs.query({})
-            .then(tabs => {
-                const processedTabs = processTabs(tabs);
-                logTabsPreview(processedTabs);
-                port.postMessage(processedTabs);
-            })
-            .catch(error => {
-                console.error('Error listing tabs:', error);
-            });
-        return;
-    }
-
     if (msg.command === 'select') {
         chrome.tabs.update(msg.tabId, { active: true })
             .then(tab => {
@@ -87,18 +74,6 @@ port.onMessage.addListener((msg) => {
         return;
     }
 
-    if (msg.command === 'count') {
-        chrome.tabs.query({})
-            .then(tabs => {
-                log('postMessage: ' + tabs.length);
-                port.postMessage(tabs.length);
-            })
-            .catch(error => {
-                console.error('Error counting tabs:', error);
-            });
-        return;
-    }
-    
     console.log('Invalid command: ' + msg.command);
 });
 
