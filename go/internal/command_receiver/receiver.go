@@ -28,15 +28,16 @@ func Start(pid int, debugMode bool, cmdCh chan<- CommandWithConn) string {
 		log.Fatal(err)
 	}
 
-	// Receive commands from an Unix domain socket
-	go func() {
-		lis, err := net.Listen("unix", socketPath)
-		if err != nil {
-			log.Fatal("listen error:", err)
-		}
-		defer lis.Close()
+	// Receive commands from an Unix domain socket. Listen before returning,
+	// so the socket exists by the time the caller may remove it.
+	lis, err := net.Listen("unix", socketPath)
+	if err != nil {
+		log.Fatal("listen error:", err)
+	}
+	log.Printf("Listening on socket: %s", socketPath)
 
-		log.Printf("Listening on socket: %s", socketPath)
+	go func() {
+		defer lis.Close()
 
 		for {
 			conn, err := lis.Accept()

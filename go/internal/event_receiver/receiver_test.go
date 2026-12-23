@@ -91,11 +91,15 @@ func TestStartEventReceiver_EOF(t *testing.T) {
 	// Close the write end to simulate EOF
 	w.Close()
 
-	// Give the goroutine time to detect EOF and exit
-	time.Sleep(100 * time.Millisecond)
-
-	// If we got here without hanging, the test passes
-	// The receiver should handle EOF gracefully and exit
+	// The receiver should exit and close the channel
+	select {
+	case got, ok := <-evCh:
+		if ok {
+			t.Fatalf("Expected the channel to be closed, got %T", got)
+		}
+	case <-time.After(1 * time.Second):
+		t.Fatal("Timeout waiting for the channel to close")
+	}
 }
 
 func TestStartEventReceiver_MessageTooLarge(t *testing.T) {
@@ -127,12 +131,14 @@ func TestStartEventReceiver_MessageTooLarge(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 
 	// The receiver should have exited due to oversized message
-	// Channel should be empty
+	// and closed the channel without sending an event
 	select {
-	case got := <-evCh:
-		t.Fatalf("Expected no event due to oversized message, got %T", got)
+	case got, ok := <-evCh:
+		if ok {
+			t.Fatalf("Expected no event due to oversized message, got %T", got)
+		}
 	default:
-		// Expected: no event received
+		t.Fatal("Expected the channel to be closed")
 	}
 }
 
@@ -245,8 +251,10 @@ func TestStartEventReceiver_PartialRead(t *testing.T) {
 
 	// Channel should be empty since we never sent a complete message
 	select {
-	case got := <-evCh:
-		t.Fatalf("Expected no event due to incomplete read, got %T", got)
+	case got, ok := <-evCh:
+		if ok {
+			t.Fatalf("Expected no event due to incomplete read, got %T", got)
+		}
 	default:
 		// Expected: no event received
 	}
