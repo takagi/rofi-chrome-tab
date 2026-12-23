@@ -130,4 +130,20 @@ chrome.tabs.onActivated.addListener(() => {
     notifyUpdatedEvent();
 });
 
+chrome.tabs.onCreated.addListener(() => {
+    notifyUpdatedEvent();
+});
+
+chrome.tabs.onRemoved.addListener(() => {
+    notifyUpdatedEvent();
+});
+
+// onUpdated fires many times while a page loads; only a new title or URL
+// changes what rofi shows.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.title !== undefined || changeInfo.url !== undefined) {
+        notifyUpdatedEvent();
+    }
+});
+
 notifyUpdatedEvent();
