@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"strings"
 
 	"rofi-chrome-tab/internal/command_receiver"
 	"rofi-chrome-tab/internal/debug"
@@ -73,7 +74,9 @@ func listTabs(w io.Writer, tabs []protocol.Tab, pid int) error {
 	defer writer.Flush()
 
 	for _, tab := range tabs {
-		line := fmt.Sprintf("%d,%d,%s,%s", pid, tab.ID, tab.Host, tab.Title)
+		// rofi reads one tab per line, so a line break in a title would split it
+		title := strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(tab.Title)
+		line := fmt.Sprintf("%d,%d,%s,%s", pid, tab.ID, tab.Host, title)
 		if _, err := writer.WriteString(line + "\n"); err != nil {
 			return fmt.Errorf("write error: %v", err)
 		}
